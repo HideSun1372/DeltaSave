@@ -4,6 +4,7 @@ import com.hidesun1372.deltasave.commands.*;
 import com.hidesun1372.deltasave.guis.CheckGui;
 import com.hidesun1372.deltasave.guis.SaveMenuGui;
 import com.hidesun1372.deltasave.guis.StorageGui;
+import com.hidesun1372.deltasave.managers.LoadLocationManager;
 import com.hidesun1372.deltasave.managers.SaveManager;
 import com.hidesun1372.deltasave.managers.StorageManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -32,6 +33,9 @@ public class DeltaSavePlugin extends JavaPlugin {
         Bukkit.getConsoleSender().sendMessage(Component.text("  Save Manager:   ").color(NamedTextColor.YELLOW).append(Component.text("Loaded!").color(NamedTextColor.WHITE)));
 
         StorageManager storageManager = new StorageManager(this);
+        saveManager.setStorageManager(storageManager);
+        LoadLocationManager loadLocationManager = new LoadLocationManager(this);
+        saveManager.setLoadLocationManager(loadLocationManager);
         SaveMenuGui saveMenuGui = new SaveMenuGui(this, saveManager);
         CheckGui checkGui = new CheckGui(saveManager, saveMenuGui);
         StorageGui storageGui = new StorageGui(this, storageManager);
@@ -49,11 +53,13 @@ public class DeltaSavePlugin extends JavaPlugin {
         Objects.requireNonNull(getCommand("load")).setExecutor(new LoadCommand(saveManager));
         Objects.requireNonNull(getCommand("deletesave")).setExecutor(new DeleteSaveCommand(saveManager));
         Objects.requireNonNull(getCommand("saveinfo")).setExecutor(new SaveInfoCommand(saveManager));
-        Objects.requireNonNull(getCommand("givesaveblock")).setExecutor(new GiveSaveBlockCommand(this));
+        Objects.requireNonNull(getCommand("givesaveblock")).setExecutor(new GiveSaveBlockCommand(this, loadLocationManager));
         Objects.requireNonNull(getCommand("setdefaultspawn")).setExecutor(new SetDefaultSpawnCommand(saveManager));
         Objects.requireNonNull(getCommand("togglebeacongui")).setExecutor(new ToggleBeaconGuiCommand(saveManager));
         Objects.requireNonNull(getCommand("storage")).setExecutor(new StorageCommand(storageGui));
         Objects.requireNonNull(getCommand("scannow")).setExecutor(new ScanNowCommand(saveManager));
+        Objects.requireNonNull(getCommand("invissave")).setExecutor(new InvisSaveCommand(saveManager));
+        Objects.requireNonNull(getCommand("setloadloc")).setExecutor(new SetLoadLocCommand(saveManager, loadLocationManager));
         Bukkit.getConsoleSender().sendMessage(Component.text("  Commands:       ").color(NamedTextColor.YELLOW).append(Component.text("Loaded!").color(NamedTextColor.WHITE)));
 
         Bukkit.getConsoleSender().sendMessage(Component.text("* ").color(NamedTextColor.DARK_PURPLE).append(Component.text("The PLUGIN has successfully initialized.").color(NamedTextColor.LIGHT_PURPLE)));
@@ -88,6 +94,10 @@ public class DeltaSavePlugin extends JavaPlugin {
     }
     public SaveManager getSaveManager() {
         return saveManager;
+    }
+
+    public boolean invisSave(Player player) {
+        return saveManager.invisSave(player);
     }
 
     @Override

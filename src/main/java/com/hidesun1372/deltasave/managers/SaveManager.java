@@ -2,6 +2,7 @@ package com.hidesun1372.deltasave.managers;
 
 import com.hidesun1372.deltasave.DeltaSavePlugin;
 import com.hidesun1372.deltasave.guis.SaveMenuGui;
+import com.hidesun1372.deltasave.guis.StorageGui;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -218,12 +219,47 @@ public class SaveManager implements Listener {
         blockDropLinks.values().removeIf(link -> link.breakerUUID().equals(uuid));
     }
 
-    private void trySave(FileConfiguration cfg, File f, Player player) {
+    private boolean trySave(FileConfiguration cfg, File f, Player player) {
         try {
             cfg.save(f);
+            return true;
         } catch (IOException e) {
             plugin.getLogger().severe("Failed to save data for " + player.getName());
+            return false;
         }
+    }
+
+    private double getMaxHealth(Player player) {
+        Attribute maxHpAttr = Registry.ATTRIBUTE.get(NamespacedKey.minecraft("max_health"));
+        AttributeInstance attr = maxHpAttr != null ? player.getAttribute(maxHpAttr) : null;
+        return attr != null ? attr.getValue() : 20.0;
+    }
+
+    private record SaveResult(boolean written, int placed, int newPlaced, int broken, int newBroken) {}
+
+    private LoadLocationManager loadLocationManager;
+
+    public void setLoadLocationManager(LoadLocationManager loadLocationManager) { this.loadLocationManager = loadLocationManager; }
+
+    public boolean hasSaveBlockName(String name) {
+        return saveBlockLocations.values().stream().anyMatch(data -> data.name().equals(name));
+    }
+
+    public Location resolveLoadLocation(FileConfiguration cfg) {
+        String savePoint = cfg.getString("savepoint");
+        if (savePoint != null && loadLocationManager != null) {
+            Location override = loadLocationManager.get(savePoint);
+            if (override != null) return override;
+        }
+        String worldName = cfg.getString("location.world", defaultSpawnWorld);
+        World world = worldName != null ? Bukkit.getWorld(worldName) : null;
+        if (world == null) world = Bukkit.getWorlds().getFirst();
+        return new Location(world,
+                cfg.getDouble("location.x"),
+                cfg.getDouble("location.y"),
+                cfg.getDouble("location.z"),
+                (float) cfg.getDouble("location.yaw"),
+                (float) cfg.getDouble("location.pitch"));
     }
 
     public void saveGame(Player player) {
@@ -235,16 +271,33 @@ public class SaveManager implements Listener {
             player.sendMessage(PREFIX + "§d* " + locationName);
         }
 
-        Attribute maxHpAttr = Registry.ATTRIBUTE.get(NamespacedKey.minecraft("max_health"));
-        AttributeInstance attr = maxHpAttr != null ? player.getAttribute(maxHpAttr) : null;
-        double maxHp = (attr != null) ? attr.getValue() : 20.0;
-        player.setHealth(maxHp);
+        player.setHealth(getMaxHealth(player));
         player.setFoodLevel(20);
         player.setSaturation(20f);
 
         player.sendMessage(PREFIX + msg("save-hp-restored"));
         playConfigSound(player, "save");
 
+        SaveResult result = writeSave(player, locationName);
+
+        player.sendMessage("");
+        player.sendMessage(PREFIX + msg("save-success"));
+        if (player.hasPermission("deltasave.admin")) {
+            player.sendMessage("§8§o" + player.getLocation());
+            player.sendMessage("§8§oBlocks placed: " + result.placed()
+                    + " (+" + result.newPlaced() + ")"
+                    + " | Blocks broken: " + result.broken()
+                    + " (+" + result.newBroken() + ")");
+        }
+        playConfigSound(player, "save-orb");
+    }
+
+    public boolean invisSave(Player player) {
+        if (!player.isOnline() || player.isDead()) return false;
+        return writeSave(player, null).written();
+    }
+
+    private SaveResult writeSave(Player player, String savePoint) {
         File f = getSaveFile(player);
         FileConfiguration cfg = YamlConfiguration.loadConfiguration(f);
 
@@ -255,6 +308,7 @@ public class SaveManager implements Listener {
         cfg.set("playtime.start", System.currentTimeMillis());
 
         cfg.set("exists", true);
+        cfg.set("savepoint", savePoint);
         cfg.set("name", player.getName());
         cfg.set("gamemode", player.getGameMode().name());
 
@@ -266,10 +320,10 @@ public class SaveManager implements Listener {
         cfg.set("location.yaw", (double) loc.getYaw());
         cfg.set("location.pitch", (double) loc.getPitch());
 
-        cfg.set("health", player.getHealth());
-        cfg.set("maxhealth", maxHp);
-        cfg.set("food", player.getFoodLevel());
-        cfg.set("saturation", (double) player.getSaturation());
+        cfg.set("health", getMaxHealth(player));
+        cfg.set("maxhealth", getMaxHealth(player));
+        cfg.set("food", 20);
+        cfg.set("saturation", 20.0);
 
         for (int i = 0; i < 36; i++) {
             cfg.set("inventory." + i, player.getInventory().getItem(i));
@@ -323,18 +377,8 @@ public class SaveManager implements Listener {
         cfg.set("checkpoint.set", true);
         checkpointSet.add(uuid);
 
-        trySave(cfg, f, player);
-
-        player.sendMessage("");
-        player.sendMessage(PREFIX + msg("save-success"));
-        if (player.hasPermission("deltasave.admin")) {
-            player.sendMessage("§8§o" + loc);
-            player.sendMessage("§8§oBlocks placed: " + curPlaced
-                    + " (+" + (curPlaced - prevPlaced) + ")"
-                    + " | Blocks broken: " + curBroken
-                    + " (+" + (curBroken - prevBroken) + ")");
-        }
-        playConfigSound(player, "save-orb");
+        boolean written = trySave(cfg, f, player);
+        return new SaveResult(written, curPlaced, curPlaced - prevPlaced, curBroken, curBroken - prevBroken);
     }
 
     public void loadGame(Player player) {
@@ -348,16 +392,7 @@ public class SaveManager implements Listener {
         player.sendMessage(PREFIX + msg("load-loading"));
         FileConfiguration cfg = YamlConfiguration.loadConfiguration(f);
 
-        String worldName = cfg.getString("location.world", defaultSpawnWorld);
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) world = Bukkit.getWorlds().getFirst();
-        Location loc = new Location(world,
-                cfg.getDouble("location.x"),
-                cfg.getDouble("location.y"),
-                cfg.getDouble("location.z"),
-                (float) cfg.getDouble("location.yaw"),
-                (float) cfg.getDouble("location.pitch"));
-        player.teleport(loc);
+        player.teleport(resolveLoadLocation(cfg));
 
         UUID uuid = player.getUniqueId();
 
@@ -478,7 +513,15 @@ public class SaveManager implements Listener {
         playConfigSound(player, "load");
     }
 
+    private StorageManager storageManager;
+
+    public void setStorageManager(StorageManager storageManager) { this.storageManager = storageManager; }
+
     public void deleteSave(Player target) {
+        if (target.getOpenInventory().getTopInventory().getHolder() instanceof StorageGui.StorageHolder) {
+            target.closeInventory();
+        }
+        if (storageManager != null) storageManager.deleteStorage(target);
         File f = getSaveFile(target);
         if (f.exists() && !f.delete()) {
             plugin.getLogger().warning("Could not delete save file for " + target.getName());
@@ -529,11 +572,12 @@ public class SaveManager implements Listener {
 
         sender.sendMessage(PREFIX + "§6Save Info for " + target.getName() + ":");
         sender.sendMessage("§7  Player: §f"   + cfg.getString("name", target.getName()));
+        Location loadLoc = resolveLoadLocation(cfg);
         sender.sendMessage("§7  Location: §f"
-                + cfg.getString("location.world") + " "
-                + String.format("%.1f", cfg.getDouble("location.x")) + ", "
-                + String.format("%.1f", cfg.getDouble("location.y")) + ", "
-                + String.format("%.1f", cfg.getDouble("location.z")));
+                + loadLoc.getWorld().getName() + " "
+                + String.format("%.1f", loadLoc.getX()) + ", "
+                + String.format("%.1f", loadLoc.getY()) + ", "
+                + String.format("%.1f", loadLoc.getZ()));
         sender.sendMessage("§7  Health: §f"
                 + String.format("%.1f", cfg.getDouble("health"))
                 + "/" + String.format("%.1f", cfg.getDouble("maxhealth")));

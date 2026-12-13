@@ -41,6 +41,9 @@ Admins can craft unique save blocks tied to a **location name** and **chapter**.
 
 > Standing on a save block? You might receive a message from the save gods.
 
+### 📌 Predictable Load Locations
+By default, loading puts players back exactly where they saved. To send everyone who saves at a save block to one fixed spot instead, stand there and run `/setloadloc "<Name>"` with the block's location name. It applies to every save block with that name, including saves already made there. `/save` and `/invissave` always keep the exact location.
+
 ### 🧱 Block Change Rollback
 DeltaSave tracks every block placed and broken since the last save — held in memory for zero-lag gameplay. On `/load`, those changes are **non-destructively rolled back**, undoing only what happened after the last checkpoint. Intentional world changes stay safe on disk.
 
@@ -69,16 +72,31 @@ A beautiful, DELTARUNE-styled inventory GUI accessible from any save block:
 | Command | Usage | Description |
 |---|---|---|
 | `/save` | `/save [player]` | 💾 Save your (or another player's) game state |
+| `/invissave` | `/invissave <player>` | 🤫 Save a player's game without them noticing (works from console and command blocks) |
 | `/load` | `/load [player]` | 📂 Load from last checkpoint and roll back unsaved changes |
 | `/deletesave` | `/deletesave [player]` | 🗑️ Delete a save file (double-confirm for self) |
 | `/saveinfo` | `/saveinfo [player]` | 🔍 View detailed save data — location, health, playtime, blocks |
 | `/storage` | `/storage [player]` | 📦 Open a player's persistent storage inventory |
 | `/givesaveblock` | `/givesaveblock "<Name>" <Chapter>` | 🔮 Create a named save block beacon item |
 | `/setdefaultspawn` | `/setdefaultspawn` | 🌍 Set the server's default spawn from your current position |
+| `/setloadloc` | `/setloadloc "<Name>"` | 📌 Set where players load after saving at the named save block |
 | `/togglebeacongui` | `/togglebeacongui` | 🚫 Toggle blocking of the vanilla beacon GUI |
 | `/scannow` | `/scannow` | 🔎 Instantly scan for and unregister missing save blocks |
 
 > **Example:** `/givesaveblock "Fortress - Entrance" 1`
+
+---
+
+## 🔌 Developer API
+
+Other plugins can silently save a player's game, for example when a boss fight starts. Add `depend: [DeltaSave]` (or `softdepend`) to your `plugin.yml`, then call this from the main server thread:
+
+```java
+DeltaSavePlugin deltaSave = DeltaSavePlugin.getPlugin(DeltaSavePlugin.class);
+boolean saved = deltaSave.invisSave(player);
+```
+
+No message or sound is sent, and the player is not healed on the spot. The save records full health and hunger, so loading it restores both. It returns `false` if the player is offline or dead, or if the save file couldn't be written.
 
 ---
 
@@ -116,6 +134,7 @@ Fully customize every **message**, **sound effect**, and **beacon flavor text** 
 | `saves/<uuid>.yml` | Full player save state |
 | `storage/<uuid>.yml` | Chapter-scaled persistent item storage |
 | `saveblocks.yml` | Registry of all placed save block locations |
+| `loadlocations.yml` | Load locations and the save block names handed out |
 
 ---
 

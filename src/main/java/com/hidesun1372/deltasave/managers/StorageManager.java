@@ -36,6 +36,13 @@ public class StorageManager {
         return items;
     }
 
+    public void deleteStorage(Player player) {
+        File f = getStorageFile(player);
+        if (f.exists() && !f.delete()) {
+            plugin.getLogger().warning("Could not delete storage file for " + player.getName());
+        }
+    }
+
     public void saveStorage(Player player, ItemStack[] items) {
         File f = getStorageFile(player);
         FileConfiguration cfg = new YamlConfiguration();

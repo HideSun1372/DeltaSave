@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -50,11 +51,9 @@ public class CheckGui implements Listener {
                         .color(NamedTextColor.RED),
                 Component.text("Health").color(NamedTextColor.GRAY)));
 
-        String world = cfg.getString("location.world", "?");
-        String coords = String.format("%.1f, %.1f, %.1f",
-                cfg.getDouble("location.x"),
-                cfg.getDouble("location.y"),
-                cfg.getDouble("location.z"));
+        Location loadLoc = saveManager.resolveLoadLocation(cfg);
+        String world = loadLoc.getWorld().getName();
+        String coords = String.format("%.1f, %.1f, %.1f", loadLoc.getX(), loadLoc.getY(), loadLoc.getZ());
         inv.setItem(1, stat(Material.COMPASS,
                 Component.text(coords).color(NamedTextColor.WHITE),
                 Component.text("Location").color(NamedTextColor.GRAY),

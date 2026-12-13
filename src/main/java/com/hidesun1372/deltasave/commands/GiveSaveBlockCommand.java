@@ -1,6 +1,7 @@
 package com.hidesun1372.deltasave.commands;
 
 import com.hidesun1372.deltasave.DeltaSavePlugin;
+import com.hidesun1372.deltasave.managers.LoadLocationManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -20,8 +21,11 @@ public class GiveSaveBlockCommand implements CommandExecutor {
 
     private final DeltaSavePlugin plugin;
 
-    public GiveSaveBlockCommand(DeltaSavePlugin plugin) {
+    private final LoadLocationManager loadLocationManager;
+
+    public GiveSaveBlockCommand(DeltaSavePlugin plugin, LoadLocationManager loadLocationManager) {
         this.plugin = plugin;
+        this.loadLocationManager = loadLocationManager;
     }
 
     @Override
@@ -72,6 +76,7 @@ public class GiveSaveBlockCommand implements CommandExecutor {
         meta.getPersistentDataContainer().set(chapterKey, PersistentDataType.INTEGER, chapter);
         saveBlock.setItemMeta(meta);
         p.getInventory().addItem(saveBlock);
+        loadLocationManager.addIssuedName(locationName);
 
         p.sendMessage("§6[SAVE] §aGave a Save Block for \"§f" + locationName + "§a\" (ch. " + chapter + ")!");
         return true;

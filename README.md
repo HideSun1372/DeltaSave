@@ -8,7 +8,7 @@
 
 ## 💾 Installation
 
-1. Download the latest .jar file from the versions page
+1. Download the latest .jar file
 2. Drop the downloaded .jar into your server's `plugins/` directory.
 3. Restart your server to generate necessary configuration files. If you're updating from a previous version, delete the old config.yml to generate the fresh version with new options.
 4. Customize `config.yml` to your liking and restart your server again.
@@ -18,7 +18,7 @@
 ## 🏃‍♂️ Quick Start
 
 1. Install the plugin using the [installation instructions](#-installation).
-2. Give yourself some save blocks using `/givesaveblock "<Name>" <Chapter>`.
+2. Give yourself some save blocks using `/givesaveblock "<locname>" <chapter>`.
 3. Scatter the save blocks around your RPG map.
 4. Ask your friends to play your RPG game!
 
@@ -69,21 +69,19 @@ A beautiful, DELTARUNE-styled inventory GUI accessible from any save block:
 
 ## 📜 Commands
 
-| Command | Usage | Description |
-|---|---|---|
-| `/save` | `/save [player]` | 💾 Save your (or another player's) game state |
-| `/invissave` | `/invissave <player>` | 🤫 Save a player's game without them noticing (works from console and command blocks) |
-| `/load` | `/load [player]` | 📂 Load from last checkpoint and roll back unsaved changes |
-| `/deletesave` | `/deletesave [player]` | 🗑️ Delete a save file (double-confirm for self) |
-| `/saveinfo` | `/saveinfo [player]` | 🔍 View detailed save data — location, health, playtime, blocks |
-| `/storage` | `/storage [player]` | 📦 Open a player's persistent storage inventory |
-| `/givesaveblock` | `/givesaveblock "<Name>" <Chapter>` | 🔮 Create a named save block beacon item |
-| `/setdefaultspawn` | `/setdefaultspawn` | 🌍 Set the server's default spawn from your current position |
-| `/setloadloc` | `/setloadloc "<Name>"` | 📌 Set where players load after saving at the named save block |
-| `/togglebeacongui` | `/togglebeacongui` | 🚫 Toggle blocking of the vanilla beacon GUI |
-| `/scannow` | `/scannow` | 🔎 Instantly scan for and unregister missing save blocks |
-
-> **Example:** `/givesaveblock "Fortress - Entrance" 1`
+| Command | Usage | Description | Example |
+|---|---|---|---|
+| `/save` | `/save <player>` | 💾 Save your (or another player's) game state | `/save HideSun1372` |
+| `/invissave` | `/invissave <player>` | 🤫 Save a player's game without them noticing (works from console and command blocks) | `/invissave HideSun1372` |
+| `/load` | `/load <player>` | 📂 Load from last checkpoint and roll back unsaved changes | `/load HideSun1372` |
+| `/deletesave` | `/deletesave <player>` | 🗑️ Delete a save file (double-confirm for self) | `/deletesave HideSun1372` |
+| `/saveinfo` | `/saveinfo <player>` | 🔍 View detailed save data — location, health, playtime, blocks | `/saveinfo HideSun1372` |
+| `/storage` | `/storage <player>` | 📦 Open a player's persistent storage inventory on their screen | `/storage HideSun1372` |
+| `/givesaveblock` | `/givesaveblock "<locname>" <chapter> <opt: player>` | 🔮 Create a named save block beacon item | `/givesaveblock "Ice Realm - Beginning" 2 HideSun1372`
+| `/setdefaultspawn` | `/setdefaultspawn` | 🌍 Set the server's default spawn from your current position | `/setdefaultspawn` |
+| `/setloadloc` | `/setloadloc "<locname>"` | 📌 Set where players load after saving at the named save block | `/setloadloc "Ice Realm - Beginning"` |
+| `/togglebeacongui` | `/togglebeacongui` | 🚫 Toggle blocking of the vanilla beacon GUI | `/togglebeacongui` |
+| `/scannow` | `/scannow` | 🔎 Instantly scan for and unregister missing save blocks | `/scannow`
 
 ---
 
@@ -149,7 +147,7 @@ However, for permissions control, it would be beneficial to add permissions plug
 ## 🛠️ Compatibility
 
 * **Minecraft API:** `1.21.4`
-* **Latest Plugin Version:** `1.4.1`
+* **Latest Plugin Version:** `1.5`
 
 ---
 
